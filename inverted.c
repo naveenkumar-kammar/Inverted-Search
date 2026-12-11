@@ -2,82 +2,102 @@
 
 /* Function definitions */
 
-/* Initialize the hash table. */
+/* Initialize the hash table */
 void hash_update(hash *HT)
 {
     /* Declaring variables */
-	int i;
+    int i;
 
-    /* Iterate through all hash table entries. */
-	for(i=0; i<27; i++)
-	{
-        /* Store the index in the hash table entry. */
-		HT[i].index = i;
+    /* Iterate through all hash table entries */
+    for (i = 0; i < 27; i++)
+    {
+        /* Store the index in the hash table entry */
+        HT[i].index = i;
 
-        /* Initialize the hash bucket as empty. */
-		HT[i].H_link = NULL;
-	}
+        /* Initialize the hash bucket as empty */
+        HT[i].H_link = NULL;
+    }
 }
 
-/* Validate input files and build the filename list. */
+/* Validate input files and build the filename list */
 int validate_files(char *argv[], F_node **head)
 {
     /* Declaring variables */
-    int i=1, duplicate;
+    int i = 1;
+    int ch;
+    FILE *fp;
     F_node *temp;
     F_node *prev;
+    F_node *new;
 
-    /* Process each filename passed through the command line. */
-    while(argv[i] != NULL)
+    /* Process each filename passed through the command line */
+    while (argv[i] != NULL)
     {
-        /* Start from the beginning of the filename list. */
+        /* Start from the beginning of the filename list */
         temp = *head;
         prev = NULL;
 
-        /* Reset the duplicate flag for this filename. */
-        duplicate = 0;
-
-        /* Traverse the filename list. */
-        while(temp != NULL)
+        /* Traverse the filename list */
+        while (temp != NULL)
         {
-            /* Check whether the filename is already in the list. */
-            if(strcmp(temp->f_name, argv[i]) == 0)
+            /* Check whether the filename is already in the list */
+            if (strcmp(temp->f_name, argv[i]) == 0)
             {
-                /* Mark the filename as a duplicate. */
-                duplicate = 1;
                 return DUPLICATE_FILE;
             }
 
-            /* Update the previous-node pointer. */
+            /* Update the previous-node pointer */
             prev = temp;
             temp = temp->link;
         }
 
-        /* Add the filename when no duplicate is found. */
-        if(duplicate == 0)
+        /* Check whether the filename length exceeds the limit */
+        if (strlen(argv[i]) >= sizeof(new->f_name))
         {
-            /* Create a node for the current input filename. */
-            F_node *new = create_new_fnode(argv[i]);
+            return FAILURE;
+        }
 
-            /* Check whether memory allocation succeeded. */
-            if(new == NULL)
-            {
-                return MEMORY_ERROR;
-            }
+        /* Open the current input file in read mode */
+        fp = fopen(argv[i], "r");
 
-            /* Check whether the filename list is empty. */
-            if(*head == NULL)
-            {
-                /* Set the first node as the list head */
-                *head = new;
-            }
+        /* Check whether the file was opened successfully */
+        if (fp == NULL)
+        {
+            return FAILURE;
+        }
 
-            /* Handle the alternative case */
-            else
-            {
-                /* Link the new filename node at the end of the list */
-                prev->link = new;
-            }
+        /* Read the first character from the file */
+        ch = fgetc(fp);
+
+        /* Check whether the file is empty */
+        if (ch == EOF)
+        {
+            fclose(fp);
+            return FILE_EMPTY;
+        }
+
+        /* Close the input file */
+        fclose(fp);
+
+        /* Create a node for the current input filename */
+        new = create_new_fnode(argv[i]);
+
+        /* Check whether memory allocation succeeded */
+        if (new == NULL)
+        {
+            return MEMORY_ERROR;
+        }
+
+        /* Check whether the filename list is empty */
+        if (*head == NULL)
+        {
+            /* Set the first node as the list head */
+            *head = new;
+        }
+        else
+        {
+            /* Link the new filename node at the end of the list */
+            prev->link = new;
         }
 
         /* Move to the next command-line argument */
@@ -87,339 +107,372 @@ int validate_files(char *argv[], F_node **head)
     return SUCCESS;
 }
 
-/* Display the list of input filenames */
-void print_filenames(F_node *head)
-{
-    /* Declaring variables */
-	F_node *temp = head;
-	int count = 1;
-
-    /* Print the filename table heading */
-	printf(GRAY "+------+---------------------+" RESET "\n");
-	printf(GRAY "|" RESET BOLD MAGENTA " %-4s " RESET GRAY "|" RESET BOLD MAGENTA " %-19s " RESET GRAY "|" RESET "\n", "No.", "File Name");
-	printf(GRAY "+------+---------------------+" RESET "\n");
-
-    /* Print each filename in the list. */
-	while(temp != NULL)
-	{
-        /* Display the current filename and its sequence number. */
-		printf(GRAY "|" RESET " " CYAN "%-4d" RESET " " GRAY "|" RESET " " YELLOW "%-19s" RESET " " GRAY "|" RESET "\n", count, temp->f_name);
-
-        /* Increment the displayed filename number. */
-		count++;
-		temp = temp->link;
-	}
-
-    /* Print the bottom border of the filename table. */
-	printf(GRAY "+------+---------------------+" RESET "\n");
-}
-
-/* Create a filename list node. */
+/* Create a filename list node */
 F_node *create_new_fnode(char argv[])
 {
-    /* Allocate memory for a filename node. */
-    F_node * new = malloc(sizeof(F_node));
-    
-    /* Check whether memory allocation succeeded. */
-    if(new == NULL)
+    /* Allocate memory for a filename node */
+    F_node *new = malloc(sizeof(F_node));
+
+    /* Check whether memory allocation succeeded */
+    if (new == NULL)
     {
         return NULL;
     }
 
-    /* Check whether the input fits in the destination field. */
-    if(strlen(argv) >= sizeof(new->f_name))
+    /* Check whether the input fits in the destination field */
+    if (strlen(argv) >= sizeof(new->f_name))
     {
-        /* Release the allocated node memory. */
+        /* Release the allocated node memory */
         free(new);
         return NULL;
     }
 
-    /* Copy the validated value into the new node. */
+    /* Copy the validated value into the new node */
     strcpy(new->f_name, argv);
     new->link = NULL;
 
-    /* Return the result to the calling function. */
+    /* Return the result to the calling function */
     return new;
 }
 
-/* Calculate the hash index for a word. */
+/* Display the list of input filenames */
+void print_filenames(F_node *head)
+{
+    /* Declaring variables */
+    F_node *temp = head;
+    int count = 1;
+
+    /* Print the filename table heading */
+    printf(GRAY "+------+---------------------+" RESET "\n");
+    printf(GRAY "|" RESET BOLD MAGENTA " %-4s " RESET GRAY "|" RESET BOLD MAGENTA " %-19s " RESET GRAY "|" RESET "\n", "No", "File Name");
+    printf(GRAY "+------+---------------------+" RESET "\n");
+
+    /* Print each filename in the list */
+    while (temp != NULL)
+    {
+        /* Display the current filename and its sequence number */
+        printf(GRAY "|" RESET " " CYAN "%-4d" RESET " " GRAY "|" RESET " " YELLOW "%-19s" RESET " " GRAY "|" RESET "\n", count, temp->f_name);
+
+        /* Increment the displayed filename number */
+        count++;
+        temp = temp->link;
+    }
+
+    /* Print the bottom border of the filename table */
+    printf(GRAY "+------+---------------------+" RESET "\n");
+}
+
+/* Calculate the hash index for a word */
 int get_index(char *word)
 {
     /* Declaring variables */
     int index;
 
-    /* Calculate the bucket index from the first character. */
-    index = word[0] % 97;
+    /* Check whether the word is NULL or empty */
+    if (word == NULL || word[0] == '\0')
+    {
+        return -1;
+    }
 
-    /* Return the result to the calling function. */
+    /* Convert the first character to lowercase */
+    word[0] = tolower((unsigned char)word[0]);
+
+    /* Check whether the first character is between a and z */
+    if (word[0] < 'a' || word[0] > 'z')
+    {
+        return -1;
+    }
+
+    /* Calculate the hash index */
+    index = word[0] - 'a';
+
+    /* Return the result to the calling function */
     return index;
 }
 
-/* Insert a word into the inverted index. */
+/* Insert a word into the inverted index */
 int add_word_to_database(hash *HT, char *word, char *filename)
 {
-    /* Calculate the hash index for the word. */
+    /* Check whether the input pointers are valid */
+    if (HT == NULL || word == NULL || filename == NULL)
+    {
+        return FAILURE;
+    }
+
+    /* Calculate the hash index for the word */
     int index = get_index(word);
 
-    /* Start searching the selected hash bucket. */
-    M_node *main_temp = HT[index].H_link;
-
-    /* Traverse the main nodes in the selected bucket. */
-    while(main_temp != NULL)
+    /* Validate the calculated hash index */
+    if (index < 0 || index >= 27)
     {
-        /* Check whether the word already exists in the bucket. */
-        if(strcmp(main_temp->word, word) == 0)
+        return FAILURE;
+    }
+
+    /* Initialize pointers to traverse the main nodes */
+    M_node *main_temp = HT[index].H_link;
+    M_node *prev = NULL;
+
+    /* Traverse the main nodes in sorted order */
+    while (main_temp != NULL)
+    {
+        /* Check whether the word already exists */
+        if (strcmp(main_temp->word, word) == 0)
         {
             break;
         }
 
-        /* Move to the next main node. */
+        /* Check whether the current word is greater alphabetically */
+        if (strcmp(main_temp->word, word) > 0)
+        {
+            break;
+        }
+
+        /* Move the previous pointer to the current node */
+        prev = main_temp;
+
+        /* Move to the next main node */
         main_temp = main_temp->main_link;
     }
 
-    /* Check whether the word was found in the bucket. */
-    if(main_temp != NULL)
+    /* Check whether the word already exists in the bucket */
+    if (main_temp != NULL && strcmp(main_temp->word, word) == 0)
     {
-        /* Start searching the word's file list. */
+        /* Start searching the word's file list */
         S_node *sub_temp = main_temp->sub_link;
 
-        /* Traverse the file nodes linked to the word. */
-        while(sub_temp != NULL)
+        /* Traverse the file nodes linked to the word */
+        while (sub_temp != NULL)
         {
-            /* Check whether the word is already linked to this file. */
-            if(strcmp(sub_temp->filename, filename) == 0)
+            /* Check whether the word is already linked to this file */
+            if (strcmp(sub_temp->filename, filename) == 0)
             {
-                /* Increment the word occurrence count. */
+                /* Increment the word occurrence count */
                 sub_temp->word_count++;
 
                 return SUCCESS;
             }
 
-            /* Move to the next file node. */
+            /* Move to the next file node */
             sub_temp = sub_temp->sub_link;
         }
 
-        /* Create a file node for the word. */
+        /* Create a file node for the word */
         S_node *new_sub = create_sub_node(filename);
 
-        /* Check whether the new file node was created. */
-        if(new_sub == NULL)
+        /* Check whether the new file node was created */
+        if (new_sub == NULL)
         {
             return FAILURE;
         }
 
-        /* Select the first file node for the word. */
+        /* Select the first file node for the word */
         sub_temp = main_temp->sub_link;
 
-        /* Find the last file node linked to the word. */
-        while(sub_temp->sub_link != NULL)
+        /* Find the last file node linked to the word */
+        while (sub_temp->sub_link != NULL)
         {
-            /* Move to the next file node. */
+            /* Move to the next file node */
             sub_temp = sub_temp->sub_link;
         }
 
-        /* Link the new file node at the end. */
+        /* Link the new file node at the end */
         sub_temp->sub_link = new_sub;
+
+        /* Increment the file count */
         main_temp->file_count++;
 
         return SUCCESS;
     }
 
-    /* Create a main node for the new word. */
+    /* Create a main node for the new word */
     M_node *new_main = create_main_node(word);
 
-    /* Check whether memory allocation succeeded. */
-    if(new_main == NULL)
+    /* Check whether memory allocation succeeded */
+    if (new_main == NULL)
     {
         return FAILURE;
     }
 
-    /* Create a file node for the word. */
+    /* Create a file node for the word */
     S_node *new_sub = create_sub_node(filename);
 
-    /* Check whether the new file node was created. */
-    if(new_sub == NULL)
+    /* Check whether the new file node was created */
+    if (new_sub == NULL)
     {
-        /* Release the allocated node memory. */
+        /* Release the allocated main node memory */
         free(new_main);
 
         return FAILURE;
     }
 
-    /* Attach the first file node to the new word. */
+    /* Attach the first file node to the new word */
     new_main->sub_link = new_sub;
 
-    /* Check whether the hash bucket is empty. */
-    if(HT[index].H_link == NULL)
+    /* Check whether the new word should be inserted at the beginning */
+    if (prev == NULL)
     {
-        /* Set the new word as the first node in the bucket. */
+        /* Link the new node to the current first node */
+        new_main->main_link = HT[index].H_link;
+
+        /* Update the hash bucket's head pointer */
         HT[index].H_link = new_main;
     }
-
-    /* Handle the alternative case. */
     else
     {
-        /* Start traversing the selected hash bucket. */
-        M_node *temp = HT[index].H_link;
+        /* Link the new node to the next main node */
+        new_main->main_link = main_temp;
 
-        /* Find the last main node in the hash bucket. */
-        while(temp->main_link != NULL)
-        {
-            /* Move to the next main node. */
-            temp = temp->main_link;
-        }
-
-        /* Append the new word to the hash bucket. */
-        temp->main_link = new_main;
+        /* Link the previous node to the new main node */
+        prev->main_link = new_main;
     }
 
     return SUCCESS;
 }
 
-/* Create a file node for an indexed word. */
+/* Create a file node for an indexed word */
 S_node *create_sub_node(char *filename)
 {
-    /* Allocate memory for a file node. */
+    /* Allocate memory for a file node */
     S_node *new = malloc(sizeof(S_node));
 
-    /* Check whether memory allocation succeeded. */
-    if(new == NULL)
+    /* Check whether memory allocation succeeded */
+    if (new == NULL)
     {
         return NULL;
     }
 
-    /* Check whether the input fits in the destination field. */
-    if(strlen(filename) >= sizeof(new->filename))
+    /* Check whether the input fits in the destination field */
+    if (strlen(filename) >= sizeof(new->filename))
     {
-        /* Release the allocated node memory. */
+        /* Release the allocated node memory */
         free(new);
 
         return NULL;
     }
 
-    /* Copy the validated value into the new node. */
+    /* Copy the validated value into the new node */
     strcpy(new->filename, filename);
     new->word_count = 1;
     new->sub_link = NULL;
 
-    /* Return the result to the calling function. */
+    /* Return the result to the calling function */
     return new;
 }
 
-/* Create a main node for an indexed word. */
+/* Create a main node for an indexed word */
 M_node *create_main_node(char *word)
 {
-    /* Allocate memory for a main word node. */
+    /* Allocate memory for a main word node */
     M_node *new = malloc(sizeof(M_node));
 
-    /* Check whether memory allocation succeeded. */
-    if(new == NULL)
+    /* Check whether memory allocation succeeded */
+    if (new == NULL)
     {
         return NULL;
     }
 
-    /* Check whether the input fits in the destination field. */
-    if(strlen(word) >= sizeof(new->word))
+    /* Check whether the input fits in the destination field */
+    if (strlen(word) >= sizeof(new->word))
     {
-        /* Release the allocated node memory. */
+        /* Release the allocated node memory */
         free(new);
 
         return NULL;
     }
 
-    /* Copy the validated value into the new node. */
+    /* Copy the validated value into the new node */
     strcpy(new->word, word);
     new->file_count = 1;
     new->sub_link = NULL;
     new->main_link = NULL;
 
-    /* Return the result to the calling function. */
+    /* Return the result to the calling function */
     return new;
 }
 
-/* Free all nodes in the inverted index. */
+/* Free all nodes in the inverted index */
 void free_database(hash *HT)
 {
-    /* Check whether the hash table pointer is valid. */
+    /* Check whether the hash table pointer is valid */
     if (HT == NULL)
     {
         return;
     }
 
-    /* Track the current main node during cleanup. */
+    /* Track the current main node during cleanup */
     M_node *m_curr = NULL;
     M_node *m_temp = NULL;
 
-    /* Track the current file node during cleanup. */
+    /* Track the current file node during cleanup */
     S_node *s_curr = NULL;
     S_node *s_temp = NULL;
 
-    /* Iterate through all hash table entries. */
+    /* Iterate through all hash table entries */
     for (int i = 0; i < 27; i++)
     {
-        /* Select the first main node in the bucket. */
+        /* Select the first main node in the bucket */
         m_curr = HT[i].H_link;
 
-        /* Traverse the main nodes for cleanup. */
+        /* Traverse the main nodes for cleanup */
         while (m_curr != NULL)
         {
-            /* Select the first file node for cleanup. */
+            /* Select the first file node for cleanup */
             s_curr = m_curr->sub_link;
 
-            /* Traverse the file nodes for cleanup. */
+            /* Traverse the file nodes for cleanup */
             while (s_curr != NULL)
             {
-                /* Save the current file node before freeing it. */
+                /* Save the current file node before freeing it */
                 s_temp = s_curr;
 
-                /* Move to the next file node. */
+                /* Move to the next file node */
                 s_curr = s_curr->sub_link;
 
-                /* Release the allocated node memory. */
+                /* Release the allocated node memory */
                 free(s_temp);
             }
 
-            /* Save the current main node before freeing it. */
+            /* Save the current main node before freeing it */
             m_temp = m_curr;
 
-            /* Move to the next main node. */
-            m_curr = m_curr->main_link; 
+            /* Move to the next main node */
+            m_curr = m_curr->main_link;
 
-            /* Release the allocated node memory. */
+            /* Release the allocated node memory */
             free(m_temp);
         }
 
-        /* Initialize the hash bucket as empty. */
+        /* Initialize the hash bucket as empty */
         HT[i].H_link = NULL;
     }
 }
 
-/* Free the input filename list. */
+/* Free the input filename list */
 void free_filename_list(F_node **head)
 {
-    /* Check whether the filename list pointer is valid. */
+    /* Check whether the filename list pointer is valid */
     if (head == NULL)
     {
         return;
     }
 
-    /* Start traversing the existing filename list. */
+    /* Start traversing the existing filename list */
     F_node *temp = *head;
     F_node *next_node = NULL;
 
-    /* Traverse the filename list. */
+    /* Traverse the filename list */
     while (temp != NULL)
     {
-        /* Save the next node before freeing the current node. */
+        /* Save the next node before freeing the current node */
         next_node = temp->link;
 
-        /* Release the allocated node memory. */
+        /* Release the allocated node memory */
         free(temp);
 
-        /* Continue with the next filename node. */
+        /* Continue with the next filename node */
         temp = next_node;
     }
 
-    /* Reset the filename list after cleanup. */
+    /* Reset the filename list after cleanup */
     *head = NULL;
 }
