@@ -28,41 +28,43 @@ int create_database(hash *HT, F_node *head)
         /* Read each character from the input file */
         while ((ch = fgetc(fp)) != EOF)
         {
-            /* Check whether the character is alphabetic */
-            if (isalpha((unsigned char)ch))
+            /* Append alphabetic characters and digits */
+            if (isalnum((unsigned char)ch))
             {
-                /* Check whether the word buffer has available space */
                 if (index < 24)
                 {
-                    /* Store the character in the word buffer */
+                    /* Convert the character to lowercase and store it in the word buffer */
                     word[index] = (char)tolower((unsigned char)ch);
                     index++;
                 }
                 else
                 {
-                    /* Handle oversized words */
-                    word[index] = '\0';
-
-                    /* Insert the current word into the database */
-                    if (add_word_to_database(HT, word, temp->f_name) == FAILURE)
-                    {
-                        fclose(fp);
-                        return FAILURE;
-                    }
-
-                    /* Reset the word buffer index */
-                    index = 0;
+                    /* Word exceeds the maximum allowed length */
+                    fclose(fp);
+                    printf("❌ Word length exceeds 24 characters\n");
+                    return FAILURE;
                 }
             }
+            /* Accept leading special characters */
+            else if (index == 0 && !isspace((unsigned char)ch))
+            {
+                /* Check whether the character is a punctuation mark */
+                if (ispunct((unsigned char)ch))
+                {
+                    /* Store the leading special character in the word buffer */
+                    word[index] = (char)ch;
+                    index++;
+                }
+            }
+            /* Handle word separator or trailing punctuation */
             else
             {
-                /* Check whether a word has been collected */
                 if (index > 0)
                 {
-                    /* Add null terminator to the word */
+                    /* Add null terminator */
                     word[index] = '\0';
 
-                    /* Insert the word into the database */
+                    /* Insert the collected word */
                     if (add_word_to_database(HT, word, temp->f_name) == FAILURE)
                     {
                         fclose(fp);
@@ -78,7 +80,7 @@ int create_database(hash *HT, F_node *head)
         /* Insert the final word if any characters remain */
         if (index > 0)
         {
-            /* Add null terminator to the word */
+            /* Add the null terminator to the final word */
             word[index] = '\0';
 
             /* Insert the final word into the database */

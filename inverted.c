@@ -174,20 +174,28 @@ int get_index(char *word)
         return -1;
     }
 
-    /* Convert the first character to lowercase */
-    word[0] = tolower((unsigned char)word[0]);
-
-    /* Check whether the first character is between a and z */
-    if (word[0] < 'a' || word[0] > 'z')
+    /* Check whether the first character is an alphabet */
+    if (isalpha((unsigned char)word[0]))
     {
-        return -1;
+        /* Convert the first character to lowercase */
+        word[0] = tolower((unsigned char)word[0]);
+
+        /* Check whether the first character is between a and z */
+        if (word[0] < 'a' || word[0] > 'z')
+        {
+            return -1;
+        }
+
+        /* Calculate the hash index */
+        index = word[0] - 'a';
+
+        /* Return the result to the calling function */
+        return index;
     }
-
-    /* Calculate the hash index */
-    index = word[0] - 'a';
-
-    /* Return the result to the calling function */
-    return index;
+    else
+    {
+        return 26;
+    }
 }
 
 /* Insert a word into the inverted index */
